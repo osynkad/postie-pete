@@ -15,6 +15,11 @@ abstract class PostieEvent
 	static final String COMBAT_ACHIEVEMENT_SNAPSHOT = "combat_achievement_snapshot";
 
 	/**
+	 * The worldType of events from worlds that aren't a {@link SpecialWorld}.
+	 */
+	static final String NORMAL_WORLD = "normal";
+
+	/**
 	 * "loot", "collection_log", "collection_log_snapshot", "combat_achievement" or
 	 * "combat_achievement_snapshot".
 	 */
@@ -33,6 +38,11 @@ abstract class PostieEvent
 	 */
 	final String pluginVersion;
 
+	/**
+	 * The temporary game mode or special world the event happened on, e.g. "leagues", or "normal" on a normal world.
+	 */
+	final String worldType;
+
 	PostieEvent(String eventType, Common common)
 	{
 		this.pluginVersion = PostiePetePlugin.VERSION;
@@ -40,6 +50,7 @@ abstract class PostieEvent
 		this.timestamp = common.timestamp;
 		this.rsn = common.rsn;
 		this.accountHash = common.accountHash;
+		this.worldType = common.world == null ? NORMAL_WORLD : common.world.key;
 	}
 
 	/**
@@ -51,5 +62,6 @@ abstract class PostieEvent
 		String timestamp;
 		String rsn;
 		String accountHash;
+		SpecialWorld world;
 	}
 }

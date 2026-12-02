@@ -213,6 +213,135 @@ public interface PostiePeteConfig extends Config
 		return "";
 	}
 
+	@ConfigSection(
+		name = "Special worlds",
+		description = "Temporary game modes and special worlds. Their events aren't sent unless turned on here.",
+		position = 7,
+		closedByDefault = true
+	)
+	String specialWorldSection = "specialWorlds";
+
+	@ConfigItem(
+		keyName = "sendHardcore",
+		name = "Send hardcore events",
+		description = "Send events from hardcore worlds",
+		section = specialWorldSection,
+		position = 0
+	)
+	default boolean sendHardcore()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hardcoreEndpointUrl",
+		name = "Hardcore endpoint URL override",
+		description = "Where hardcore world events go instead of the regular Endpoint URLs",
+		section = specialWorldSection,
+		position = 1
+	)
+	default String hardcoreEndpointUrl()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "sendLeagues",
+		name = "Send leagues events",
+		description = "Send events from leagues worlds",
+		section = specialWorldSection,
+		position = 2
+	)
+	default boolean sendLeagues()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "leaguesEndpointUrl",
+		name = "Leagues endpoint URL override",
+		description = "Where leagues events go instead of the regular Endpoint URLs",
+		section = specialWorldSection,
+		position = 3
+	)
+	default String leaguesEndpointUrl()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "sendDeadman",
+		name = "Send deadman events",
+		description = "Send events from deadman worlds, seasonal deadman included",
+		section = specialWorldSection,
+		position = 4
+	)
+	default boolean sendDeadman()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "deadmanEndpointUrl",
+		name = "Deadman endpoint URL override",
+		description = "Where deadman events go instead of the regular Endpoint URLs",
+		section = specialWorldSection,
+		position = 5
+	)
+	default String deadmanEndpointUrl()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "sendFreshStart",
+		name = "Send fresh start events",
+		description = "Send events from fresh start worlds",
+		section = specialWorldSection,
+		position = 6
+	)
+	default boolean sendFreshStart()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "freshStartEndpointUrl",
+		name = "Fresh start endpoint URL override",
+		description = "Where fresh start world events go instead of the regular Endpoint URLs",
+		section = specialWorldSection,
+		position = 7
+	)
+	default String freshStartEndpointUrl()
+	{
+		return "";
+	}
+
+	@ConfigItem(
+		keyName = "sendOtherSpecial",
+		name = "Send other special events",
+		description = "Send events from beta, tournament and quest speedrunning worlds",
+		section = specialWorldSection,
+		position = 8
+	)
+	default boolean sendOtherSpecial()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "otherSpecialEndpointUrl",
+		name = "Other special endpoint URL override",
+		description = "Where beta, tournament and quest speedrunning world events go instead of the regular Endpoint"
+			+ " URLs",
+		section = specialWorldSection,
+		position = 9
+	)
+	default String otherSpecialEndpointUrl()
+	{
+		return "";
+	}
+
 	@ConfigItem(
 		keyName = SEND_LOOT_KEY,
 		name = "Send event",

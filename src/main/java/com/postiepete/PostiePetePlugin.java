@@ -1562,7 +1562,8 @@ public class PostiePetePlugin extends Plugin
 		return new PostieEvent.Common(
 			Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(),
 			localPlayer.getName(),
-			accountHash());
+			accountHash(),
+			SpecialWorld.of(client.getWorldType()));
 	}
 
 	/**
@@ -1739,6 +1740,32 @@ public class PostiePetePlugin extends Plugin
 	}
 
 	/**
+	 * The endpoint URL setting for events from a world: null when that special world's events are off, its own URLs
+	 * when set, otherwise the regular Endpoint URLs.
+	 */
+	static String endpointSetting(PostiePeteConfig config, SpecialWorld world)
+	{
+		if (world == null)
+		{
+			return config.endpointUrl();
+		}
+		if (!world.send(config))
+		{
+			return null;
+		}
+		String own = world.endpointUrl(config);
+		return endpointUrls(own).isEmpty() ? config.endpointUrl() : own;
+	}
+
+	/**
+	 * Whether events from the world the player is on now go anywhere. Client thread only.
+	 */
+	static boolean sendsFromCurrentWorld(PostiePeteConfig config, Client client)
+	{
+		return !endpointUrls(endpointSetting(config, SpecialWorld.of(client.getWorldType()))).isEmpty();
+	}
+
+	/**
 	 * Where snapshots go: the path resolved against each endpoint URL, so it replaces the URL's last path segment
 	 * (".../events" becomes ".../sync/cas"). The endpoint URL's query string is kept, e.g. for an API key.
 	 */
@@ -1761,7 +1788,7 @@ public class PostiePetePlugin extends Plugin
 	 */
 	private void postSync(PostieEvent snapshot, String path)
 	{
-		List<HttpUrl> urls = syncUrls(config.endpointUrl(), path);
+		List<HttpUrl> urls = syncUrls(endpointSetting(config, SpecialWorld.fromKey(snapshot.worldType)), path);
 		if (urls.isEmpty())
 		{
 			return;
@@ -1776,7 +1803,7 @@ public class PostiePetePlugin extends Plugin
 
 	private void postEvent(PostieEvent event)
 	{
-		List<HttpUrl> urls = endpointUrls(config.endpointUrl());
+		List<HttpUrl> urls = endpointUrls(endpointSetting(config, SpecialWorld.fromKey(event.worldType)));
 		if (urls.isEmpty())
 		{
 			return;
