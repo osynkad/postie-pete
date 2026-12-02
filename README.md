@@ -34,3 +34,5 @@ Nothing is sent while **Endpoint URLs** is empty.
 ## For developers
 
 Building an API to receive these events? See [DEVELOPMENT.md](https://github.com/osynkad/postie-pete/blob/master/DEVELOPMENT.md) for the request format, every event's fields and the snapshot sync.
+
+Your API can also answer with popups that show in game, for bingo tiles, goals, leaderboards and anything else you track. See [POPUPS.md](https://github.com/osynkad/postie-pete/blob/master/POPUPS.md) for examples with their payloads.

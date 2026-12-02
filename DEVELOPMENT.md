@@ -52,6 +52,8 @@ When an event counts towards something, such as a bingo tile, a goal or a clan c
 }
 ```
 
+See [POPUPS.md](POPUPS.md) for examples of what you can build, each with a GIF and its payload.
+
 A popup needs a `title` or a `main` line, or both; everything else is optional. Anything you leave out isn't drawn, and the popup closes up around it. The smallest popup is `{ "title": { "text": "Postie Pete" } }`. The player picks the popup's style and turns popups on or off; you only send the content.
 
 | Field | Required | Description |
