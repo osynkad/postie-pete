@@ -29,6 +29,59 @@ Any status code works. Pick the one that says what you did with the event: a `2x
 
 Plugins older than 0.4.0 don't send `pluginVersion` and ignore this response.
 
+### Popups
+
+When an event counts towards something, such as a bingo tile, a goal or a clan competition, your API can answer with popups for the player to see in game. Add a `popups` array to a `2xx` response body, next to whatever else you return:
+
+```json
+{
+  "id": "…",
+  "popups": [
+    {
+      "key": "bingo:winter:tile-14",
+      "title": { "text": "Winter Bingo", "accent": "#ff981f" },
+      "meta": "Team Elk",
+      "icon": { "itemId": 11834, "quantity": 1 },
+      "main": "Bandos tassets",
+      "delta": { "text": "+5 pts", "color": "#0dc10d" },
+      "detail": "Tile 14 - Bandos armour piece",
+      "progress": { "type": "segments", "from": 1, "to": 2, "of": 3 },
+      "complete": { "line": "Team Elk is now 1st" }
+    }
+  ]
+}
+```
+
+A popup needs a `title` or a `main` line, or both; everything else is optional. Anything you leave out isn't drawn, and the popup closes up around it. The smallest popup is `{ "title": { "text": "Postie Pete" } }`. The player picks the popup's style and turns popups on or off; you only send the content.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `title` | `title` or `main` | `{ "text", "accent" }`. Bold first line, e.g. the event's name. `text` is required inside `title`. `accent` is optional: a `#rrggbb` colour for the title and the glow behind the item, orange by default. |
+| `main` | `title` or `main` | What happened, e.g. the item that was dropped. |
+| `key` | no | Two popups with the same key are the same thing updating: a newer one replaces one that is waiting or on screen, so a quick run of kills on one tile shows as one popup. |
+| `meta` | no | Short text at the top right, next to the title, when there is room. |
+| `icon` | no | `{ "itemId", "quantity" }`. The item to show. `itemId` is required inside `icon`; `quantity` is optional and defaults to 1. |
+| `delta` | no | What it was worth, e.g. `+5 pts`, at the right of the main line. Green by default. |
+| `detail` | no | A small line under the main line, e.g. what it counts towards. Yellow by default. |
+| `progress` | no | A progress row: see below. |
+| `complete` | no | `true`, or `{ "line" }` with an optional `line`. The goal is done: the popup celebrates, and `line` replaces the detail once it does. |
+
+The other text fields (`meta`, `main`, `delta`, `detail` and `complete.line`) are a string, or `{ "text", "color" }` where `text` is required and `color` is an optional `#rrggbb`. Text over 40 characters is cut short.
+
+`progress` needs a `type`, and is one of these. Each also takes an optional `label`, which replaces the count shown next to a bar, segments or items, e.g. `"75%"`. If a required field is missing, the progress row is left out and the rest of the popup still shows.
+
+| `type` | Required | Optional | Shows |
+| --- | --- | --- | --- |
+| `bar` | `to`, `of` (above 0) | `from` (defaults to `to`) | A bar filling from `from` to `to` out of `of`, e.g. 36 to 37 of 50 kills. Numbers may have decimals. |
+| `segments` | `to`, `of` (above 0) | `from` (defaults to `to`) | `of` pieces, lighting up from `from` to `to`, e.g. 2 to 3 of 4 quarters. Up to 20; more are drawn as a bar. |
+| `items` | `items`, each with an `itemId` | each item's `state` (defaults to `"missing"`), `need` (defaults to all of them) | Up to 20 items of a set, each `"had"`, `"new"` or `"missing"`, and how many are needed. Items still needed are greyed out. When the row is too short for all of them, the obtained ones come first and the rest show as `+N`. In place of `delta`, the popup shows how many are still needed, e.g. `1 to go`, or `Complete!`. |
+| `rank` | `to` | `from`, `sub` | A place changing, e.g. `"3rd"` to `"2nd"`, with an optional note such as `"4 pts behind Gnom"`. |
+| `timer` | `endsAt` | `startedAt` (the bar starts full without it) | A bar that drains as the time passes, green while more than half is left, turning yellow, then red in the last tenth, with the time left counting down live beside it. Both are epoch milliseconds. |
+
+A progress `type` the plugin doesn't know leaves the progress row out and shows the rest of the popup, so you can send newer types to older plugins.
+
+Up to 3 popups are read from a response, and up to 5 wait their turn on screen. Anything else in the response is ignored. Paste a popup, an array of them or a whole response into **Popups test** › **Payload** in the plugin settings, then tick **Send popup** to see it in game. Problems with it are listed in the chat box.
+
 Snapshots of your whole collection log and combat achievements aren't events, so they go to their own paths next to each endpoint URL instead: see [Sync](#sync).
 
 ## Settings
@@ -44,6 +97,7 @@ How each setting changes what is sent:
 | **Collection log** › **Send full log when opened** | on | Send a [`collection_log_snapshot`](#collection_log_snapshot) each time you open the collection log. When off, the plugin leaves the collection log alone. |
 | **Combat achievements** › **Send event** | on | Send `combat_achievement` events. |
 | **Combat achievements** › **Send all tasks when opened** | on | Send a [`combat_achievement_snapshot`](#combat_achievement_snapshot) each time you open the combat achievements interface. |
+| **Popups** › **Show popups** | on | Show the [popups](#popups) your API sends back. Doesn't change what is sent. |
 
 ## Events
 
