@@ -36,6 +36,172 @@ public interface PostiePeteConfig extends Config
 	)
 	String combatAchievementSection = "combatAchievement";
 
+	String SHOW_POPUPS_KEY = "showPopups";
+	String POPUP_STYLE_KEY = "popupStyle";
+	String POPUP_CELEBRATION_KEY = "popupCelebration";
+	String POPUP_FRAME_KEY = "popupFrame";
+
+	// DEBUG ONLY: in-game test of event popup payloads
+	String TEST_TOAST_KEY = "testToast";
+	String TEST_PAYLOAD_KEY = "testPayload";
+	String TEST_PAYLOAD_DEFAULT = "{\n"
+		+ "  \"title\": {\n"
+		+ "    \"text\": \"Postie Pete\"\n"
+		+ "  },\n"
+		+ "  \"main\": \"Only a title and a main line\"\n"
+		+ "}";
+
+	enum ToastFrame
+	{
+		GAME_SPRITES("Game sprites"),
+		PLAIN("Plain");
+
+		private final String label;
+
+		ToastFrame(String label)
+		{
+			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	enum Celebration
+	{
+		FULL("Full"),
+		SUBTLE("Subtle"),
+		OFF("Off");
+
+		private final String label;
+
+		Celebration(String label)
+		{
+			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	enum ToastStyle
+	{
+		B1_TOAST("Toast"),
+		P2_MEDALLION("Medallion");
+
+		private final String label;
+
+		ToastStyle(String label)
+		{
+			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
+	@ConfigSection(
+		name = "Popups",
+		description = "Popups your endpoints send back when an event counts towards something, e.g. a bingo tile",
+		position = 5,
+		closedByDefault = true
+	)
+	String popupSection = "popups";
+
+	@ConfigItem(
+		keyName = SHOW_POPUPS_KEY,
+		name = "Show popups",
+		description = "Show the popups your endpoints send back",
+		section = popupSection,
+		position = 0
+	)
+	default boolean showPopups()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = POPUP_STYLE_KEY,
+		name = "Style",
+		description = "Toast: a card with the item, text and progress. Medallion: a round badge with a progress ring."
+			+ " Hold Alt and drag a popup to move it.",
+		section = popupSection,
+		position = 1
+	)
+	default ToastStyle popupStyle()
+	{
+		return ToastStyle.B1_TOAST;
+	}
+
+	@ConfigItem(
+		keyName = POPUP_CELEBRATION_KEY,
+		name = "Celebration",
+		description = "When a goal completes. Full: slow last fill, a short freeze, glowing item, foil shine and the"
+			+ " completion line. Subtle: glowing item, foil shine and the completion line. Off: the bar just turns"
+			+ " green.",
+		section = popupSection,
+		position = 2
+	)
+	default Celebration popupCelebration()
+	{
+		return Celebration.FULL;
+	}
+
+	@ConfigItem(
+		keyName = POPUP_FRAME_KEY,
+		name = "Frame",
+		description = "Game sprites: the game's own borders and background, which follow your resource pack."
+			+ " Plain: flat colours, the same with any resource pack.",
+		section = popupSection,
+		position = 3
+	)
+	default ToastFrame popupFrame()
+	{
+		return ToastFrame.GAME_SPRITES;
+	}
+
+	@ConfigSection(
+		name = "Popups test",
+		description = "For testing: paste a popup payload and see how it looks in game",
+		position = 6,
+		closedByDefault = true
+	)
+	String popupTestSection = "popupTest";
+
+	@ConfigItem(
+		keyName = TEST_PAYLOAD_KEY,
+		name = "Payload",
+		description = "A popup as JSON, an array of them, or a whole endpoint response with a \"popups\" array",
+		section = popupTestSection,
+		position = 0
+	)
+	default String testPayload()
+	{
+		return TEST_PAYLOAD_DEFAULT;
+	}
+
+	@ConfigItem(
+		keyName = TEST_TOAST_KEY,
+		name = "Send popup",
+		description = "Tick or untick to show the Payload. Problems with the payload are listed in the chat box."
+			+ " Hover a popup to keep it up.",
+		section = popupTestSection,
+		position = 1
+	)
+	default boolean testToast()
+	{
+		return false;
+	}
+
 	@ConfigItem(
 		keyName = "endpointUrl",
 		name = "Endpoint URLs",

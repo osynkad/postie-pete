@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -65,6 +66,7 @@ import net.runelite.client.game.ItemStack;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.loottracker.LootReceived;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 import net.runelite.http.api.loottracker.LootRecordType;
 import okhttp3.Call;
@@ -95,8 +97,8 @@ public class PostiePetePlugin extends Plugin
 	 */
 	static final String OUTDATED_PLUGIN_ERROR = "outdated_plugin";
 
-	// Responses are only read this far: the outdated body is tiny
-	private static final long MAX_RESPONSE_BODY_BYTES = 4096;
+	// Responses are only read this far: enough for the outdated error, or an event echoed back with its popups
+	private static final long MAX_RESPONSE_BODY_BYTES = 64 * 1024;
 
 	/**
 	 * Snapshots are state, not events, so they go to their own paths next to each endpoint URL.
@@ -269,6 +271,13 @@ public class PostiePetePlugin extends Plugin
 	@Inject
 	private CombatAchievementReader combatAchievementReader;
 
+	// DEBUG ONLY: one popup overlay per style, so each keeps its own Alt + drag position
+	private final Map<PostiePeteConfig.ToastStyle, ToastOverlay> toastOverlays =
+		new EnumMap<>(PostiePeteConfig.ToastStyle.class);
+
+	@Inject
+	private OverlayManager overlayManager;
+
 	private Gson gson;
 
 	private LootEvent.KillTime lastKillTime;
@@ -328,6 +337,15 @@ public class PostiePetePlugin extends Plugin
 		eventBus.register(collectionLogReader);
 		combatAchievementReader.setOnRead(this::onCombatAchievementsRead);
 		eventBus.register(combatAchievementReader);
+		if (toastOverlays.isEmpty())
+		{
+			for (PostiePeteConfig.ToastStyle style : PostiePeteConfig.ToastStyle.values())
+			{
+				toastOverlays.put(style, new ToastOverlay(client, itemManager, style));
+			}
+		}
+		toastOverlays.values().forEach(overlayManager::add);
+		clientThread.invokeLater(this::prepareToast);
 		// Turned on while already logged in: no login to wait for
 		lootTrackerChecked = false;
 		clientThread.invokeLater(() ->
@@ -379,6 +397,11 @@ public class PostiePetePlugin extends Plugin
 		collectionLogReader.reset();
 		eventBus.unregister(combatAchievementReader);
 		combatAchievementReader.reset();
+		for (ToastOverlay overlay : toastOverlays.values())
+		{
+			overlayManager.remove(overlay);
+			overlay.hide();
+		}
 		outdatedHostsWarned.clear();
 		log.debug("Postie Pete stopped!");
 	}
@@ -1077,6 +1100,91 @@ public class PostiePetePlugin extends Plugin
 		{
 			clientThread.invokeLater(this::warnIfLootTrackerOff);
 		}
+
+		if (!PostiePeteConfig.GROUP.equals(event.getGroup()))
+		{
+			return;
+		}
+		// DEBUG ONLY: the Send popup "button" fires on every tick or untick
+		if (PostiePeteConfig.TEST_TOAST_KEY.equals(event.getKey()))
+		{
+			EventPopup.Parsed parsed = EventPopup.fromPaste(gson, config.testPayload());
+			deliverPopups(parsed.popups, parsed.warnings, Delivery.TEST);
+		}
+		else
+		{
+			clientThread.invokeLater(this::prepareToast);
+		}
+	}
+
+	private enum Delivery
+	{
+		// From an endpoint's response: queued behind any popups that are up
+		ENDPOINT,
+		// DEBUG ONLY: Send popup, replacing whatever is up
+		TEST
+	}
+
+	/**
+	 * Shows popups in the style the player picked. Test popups' warnings go to the chat box. Item IDs the game doesn't
+	 * have are left out here, on the client thread, since the item manager would otherwise keep trying to draw them.
+	 */
+	private void deliverPopups(List<EventPopup> popups, List<String> warnings, Delivery delivery)
+	{
+		clientThread.invokeLater(() ->
+		{
+			List<String> notes = new ArrayList<>(warnings);
+			dropUnknownItems(popups, notes);
+			for (String note : notes)
+			{
+				if (delivery == Delivery.ENDPOINT)
+				{
+					log.debug("Popup from endpoint: {}", note);
+				}
+				else
+				{
+					client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Popup payload: " + note, null);
+				}
+			}
+			ToastOverlay overlay = prepareToast();
+			if (delivery == Delivery.ENDPOINT)
+			{
+				overlay.enqueue(popups);
+			}
+			else
+			{
+				overlay.show(popups);
+			}
+		});
+	}
+
+	private void dropUnknownItems(List<EventPopup> popups, List<String> warnings)
+	{
+		int itemCount = client.getItemCount();
+		for (EventPopup popup : popups)
+		{
+			popup.dropUnknownItems(id -> id < itemCount, warnings);
+		}
+	}
+
+	/**
+	 * Hides every popup style except the chosen one and gives it the current frame and celebration settings, so only
+	 * one popup is ever on screen. Returns the chosen style's overlay. Client thread only.
+	 */
+	private ToastOverlay prepareToast()
+	{
+		ToastOverlay active = toastOverlays.get(config.popupStyle());
+		boolean plain = config.popupFrame() == PostiePeteConfig.ToastFrame.PLAIN;
+		for (ToastOverlay overlay : toastOverlays.values())
+		{
+			overlay.plainFrame = plain;
+			overlay.celebration = config.popupCelebration();
+			if (overlay != active)
+			{
+				overlay.hide();
+			}
+		}
+		return active;
 	}
 
 	/**
@@ -1706,11 +1814,21 @@ public class PostiePetePlugin extends Plugin
 						log.debug("Event POST to {} returned HTTP {}", url, response.code());
 					}
 
-					String minVersion = outdatedPluginMinVersion(gson, response.peekBody(MAX_RESPONSE_BODY_BYTES).string());
+					String body = response.peekBody(MAX_RESPONSE_BODY_BYTES).string();
+					String minVersion = outdatedPluginMinVersion(gson, body);
 					if (minVersion != null)
 					{
 						log.debug("{} wants plugin version {}, this is {}", url, minVersion, VERSION);
 						warnOutdated(url.host());
+					}
+
+					if (response.isSuccessful() && config.showPopups())
+					{
+						EventPopup.Parsed popups = EventPopup.fromResponse(gson, body);
+						if (!popups.popups.isEmpty() || !popups.warnings.isEmpty())
+						{
+							deliverPopups(popups.popups, popups.warnings, Delivery.ENDPOINT);
+						}
 					}
 				}
 				catch (IOException e)
