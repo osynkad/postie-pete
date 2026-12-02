@@ -128,7 +128,7 @@ New event types and new fields may be added in later versions. Ignore event type
 | `rsn` | string | The player's current display name. Changes when the player changes name. |
 | `accountHash` | string | Stable account identifier that survives name changes. Use this, not `rsn`, to identify a player. A string because it is a 64-bit number. |
 | `pluginVersion` | string | The Postie Pete release that sent the event, e.g. `"0.4.0"`. Missing from events sent by versions before 0.4.0. See [Outdated plugin](#outdated-plugin). |
-| `worldType` | string | The world the event happened on: `"normal"`, or the [special world](#special-worlds) `"hardcore"`, `"leagues"`, `"deadman"`, `"fresh_start"` or `"other"` (beta, tournament and quest speedrunning worlds). Missing from events sent by older versions. |
+| `worldType` | string | The world the event happened on: `"normal"`, or the [special world](#special-worlds) `"hardcore"`, `"leagues"`, `"deadman"`, `"fresh_start"` or `"other"` (beta, tournament and quest speedrunning worlds). Missing from events sent by versions before 0.6.0. |
 
 ### `loot`
 
