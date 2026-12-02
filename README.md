@@ -26,6 +26,8 @@ Set **Endpoint URLs** to the address of the API you want to send to, for example
 
 Nothing is sent while **Endpoint URLs** is empty.
 
+Events from temporary game modes and special worlds aren't sent unless you turn them on under **Special worlds**. These include leagues, deadman, hardcore, fresh start, beta, tournament and quest speedrunning worlds. You can also give each its own URL, so those events go there instead of to your regular endpoint.
+
 ## Requirements
 
 - Loot is only sent while RuneLite's **Loot Tracker** plugin is enabled (it is on by default). Postie Pete warns you in chat when it is turned off.

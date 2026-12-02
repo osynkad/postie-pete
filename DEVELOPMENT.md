@@ -17,6 +17,10 @@ Content-Type: application/json
 
 Any `2xx` response counts as success. Failed requests are not retried.
 
+### Special worlds
+
+Events from temporary game modes and special worlds aren't sent by default: hardcore, leagues, deadman (seasonal deadman included), fresh start, and beta, tournament and quest speedrunning worlds. The player turns each on under **Special worlds** in the plugin settings, where each can also have its own endpoint URLs. With its own URLs set, that world's events, snapshots included, go only there. Without them, they go to the regular **Endpoint URLs**. Either way, [`worldType`](#common-fields) says which world an event came from. PvP, high risk, skill total and minigame worlds aren't special, since the player's own account is played on them.
+
 ### Outdated plugin
 
 Each event carries the [`pluginVersion`](#common-fields) that sent it. If your API needs a newer payload than a player's plugin sends, answer with this body:
@@ -100,6 +104,8 @@ How each setting changes what is sent:
 | **Combat achievements** › **Send event** | on | Send `combat_achievement` events. |
 | **Combat achievements** › **Send all tasks when opened** | on | Send a [`combat_achievement_snapshot`](#combat_achievement_snapshot) each time you open the combat achievements interface. |
 | **Popups** › **Show popups** | on | Show the [popups](#popups) your API sends back. Doesn't change what is sent. |
+| **Special worlds** › **Send … events** | off | Send events from hardcore, leagues, deadman, fresh start or other special worlds. See [Special worlds](#special-worlds). |
+| **Special worlds** › **… endpoint URL override** | empty | Where that special world's events go instead of **Endpoint URLs**, separated by commas. Empty sends them to **Endpoint URLs**. |
 
 ## Events
 
@@ -122,6 +128,7 @@ New event types and new fields may be added in later versions. Ignore event type
 | `rsn` | string | The player's current display name. Changes when the player changes name. |
 | `accountHash` | string | Stable account identifier that survives name changes. Use this, not `rsn`, to identify a player. A string because it is a 64-bit number. |
 | `pluginVersion` | string | The Postie Pete release that sent the event, e.g. `"0.4.0"`. Missing from events sent by versions before 0.4.0. See [Outdated plugin](#outdated-plugin). |
+| `worldType` | string | The world the event happened on: `"normal"`, or the [special world](#special-worlds) `"hardcore"`, `"leagues"`, `"deadman"`, `"fresh_start"` or `"other"` (beta, tournament and quest speedrunning worlds). Missing from events sent by older versions. |
 
 ### `loot`
 
@@ -230,6 +237,7 @@ A raid chest whose completion wasn't seen (e.g. the plugin was turned on mid-rai
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "source": {
     "name": "Mad Angel",
     "lootName": null,
@@ -274,6 +282,7 @@ A Fortis Colosseum chest claimed after wave 3:
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "source": {
     "name": "Fortis Colosseum",
     "lootName": null,
@@ -313,6 +322,7 @@ A Fractured Archive chest:
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "source": {
     "name": "Fractured Archive",
     "lootName": null,
@@ -359,6 +369,7 @@ A Fractured Archive chest:
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "itemName": "Vorkath's head",
   "itemId": 21907
 }
@@ -379,6 +390,7 @@ A Fractured Archive chest:
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "tier": "hard",
   "task": "Why Are You Running?",
   "taskId": 402
@@ -416,6 +428,7 @@ Every item in the collection log. Sent every time you open the collection log in
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "items": [
     { "itemId": 4151, "quantity": 3 },
     { "itemId": 13262, "quantity": 1 }
@@ -443,6 +456,7 @@ Every completed combat task with your points and tier (the example below uses ma
   "rsn": "ExamplePlayer",
   "accountHash": "-3412345678901234567",
   "pluginVersion": "0.4.0",
+  "worldType": "normal",
   "completedTaskIds": [0, 1, 4, 17, 402],
   "completedTasks": 5,
   "points": 7,
