@@ -13,6 +13,7 @@ abstract class PostieEvent
 	static final String COMBAT_ACHIEVEMENT = "combat_achievement";
 	static final String COLLECTION_LOG_SNAPSHOT = "collection_log_snapshot";
 	static final String COMBAT_ACHIEVEMENT_SNAPSHOT = "combat_achievement_snapshot";
+	static final String PERSONAL_BEST_BACKFILL = "personal_best_backfill";
 
 	/**
 	 * The worldType of events from worlds that aren't a {@link SpecialWorld}.

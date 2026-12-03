@@ -22,6 +22,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
@@ -61,6 +62,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStack;
 import net.runelite.client.plugins.Plugin;
@@ -105,6 +107,12 @@ public class PostiePetePlugin extends Plugin
 	 */
 	static final String SYNC_CLOGS_PATH = "sync/clogs";
 	static final String SYNC_CAS_PATH = "sync/cas";
+
+	// TEMPORARY: where personal best syncs go while they are tried out, instead of the endpoint URLs
+	static final String PERSONAL_BEST_BACKFILL_URL = "http://localhost:3000/backfill";
+
+	// The player's personal best sync progress, kept in their RuneLite profile
+	private static final String PERSONAL_BEST_SYNC_KEY = "personalBestSyncProgress";
 
 	// Matches boss kill duration messages, e.g. "Fight duration: <col=ff0000>1:23.40</col>. Personal best: 1:20.00"
 	// or "Fight duration: <col=ff0000>1:19.80</col> (new personal best)". Same formats as RuneLite's chat commands plugin.
@@ -271,6 +279,18 @@ public class PostiePetePlugin extends Plugin
 	@Inject
 	private CombatAchievementReader combatAchievementReader;
 
+	@Inject
+	private PersonalBestReader personalBestReader;
+
+	@Getter
+	private final PersonalBestSync personalBestSync = new PersonalBestSync();
+
+	@Inject
+	private PersonalBestSyncOverlay personalBestSyncOverlay;
+
+	@Inject
+	private CollectionLogSyncOverlay collectionLogSyncOverlay;
+
 	// DEBUG ONLY: one popup overlay per style, so each keeps its own Alt + drag position
 	private final Map<PostiePeteConfig.ToastStyle, ToastOverlay> toastOverlays =
 		new EnumMap<>(PostiePeteConfig.ToastStyle.class);
@@ -337,6 +357,12 @@ public class PostiePetePlugin extends Plugin
 		eventBus.register(collectionLogReader);
 		combatAchievementReader.setOnRead(this::onCombatAchievementsRead);
 		eventBus.register(combatAchievementReader);
+		personalBestReader.setOnRead(this::onPersonalBestRead);
+		personalBestReader.setOnClogEntries(personalBestSync::setClogEntries);
+		eventBus.register(personalBestReader);
+		overlayManager.add(personalBestSyncOverlay);
+		overlayManager.add(collectionLogSyncOverlay);
+		clientThread.invokeLater(this::loadPersonalBestSync);
 		if (toastOverlays.isEmpty())
 		{
 			for (PostiePeteConfig.ToastStyle style : PostiePeteConfig.ToastStyle.values())
@@ -397,6 +423,11 @@ public class PostiePetePlugin extends Plugin
 		collectionLogReader.reset();
 		eventBus.unregister(combatAchievementReader);
 		combatAchievementReader.reset();
+		eventBus.unregister(personalBestReader);
+		personalBestReader.reset();
+		personalBestSync.reset();
+		overlayManager.remove(personalBestSyncOverlay);
+		overlayManager.remove(collectionLogSyncOverlay);
 		for (ToastOverlay overlay : toastOverlays.values())
 		{
 			overlayManager.remove(overlay);
@@ -1111,6 +1142,18 @@ public class PostiePetePlugin extends Plugin
 			EventPopup.Parsed parsed = EventPopup.fromPaste(gson, config.testPayload());
 			deliverPopups(parsed.popups, parsed.warnings, Delivery.TEST);
 		}
+		else if (PostiePeteConfig.SYNC_PERSONAL_BESTS_KEY.equals(event.getKey()))
+		{
+			// Turning it on starts over
+			if (Boolean.parseBoolean(event.getNewValue()))
+			{
+				clientThread.invokeLater(() ->
+				{
+					personalBestSync.reset();
+					savePersonalBestSync();
+				});
+			}
+		}
 		else
 		{
 			clientThread.invokeLater(this::prepareToast);
@@ -1552,6 +1595,97 @@ public class PostiePetePlugin extends Plugin
 
 		postSync(new CombatAchievementSnapshotEvent(common(localPlayer), completedTaskIds, points, tier, tiers),
 			SYNC_CAS_PATH);
+	}
+
+	/**
+	 * An interface showing personal best times was read while syncing them: sends what it showed, and marks it done
+	 * once the API has it, so one that failed to send is still to do.
+	 */
+	private void onPersonalBestRead(PersonalBestReader.Reading reading)
+	{
+		Player localPlayer = client.getLocalPlayer();
+		// Without it the times can't be matched to an account: the name can change
+		if (localPlayer == null || client.getAccountHash() == -1)
+		{
+			return;
+		}
+
+		PersonalBestBackfillEvent event = new PersonalBestBackfillEvent(common(localPlayer), reading.getBoard(),
+			reading.getPage(), reading.getTimes());
+		HttpUrl url = HttpUrl.get(PERSONAL_BEST_BACKFILL_URL);
+		Request request = new Request.Builder()
+			.url(url)
+			.post(RequestBody.create(JSON, gson.toJson(event)))
+			.build();
+		okHttpClient.newCall(request).enqueue(new Callback()
+		{
+			@Override
+			public void onFailure(Call call, IOException e)
+			{
+				log.debug("Failed to send personal bests to {}", url, e);
+			}
+
+			@Override
+			public void onResponse(Call call, Response response)
+			{
+				try (response)
+				{
+					if (!response.isSuccessful())
+					{
+						log.debug("Personal best POST to {} returned HTTP {}", url, response.code());
+						return;
+					}
+				}
+				clientThread.invoke(() -> onPersonalBestSent(reading));
+			}
+		});
+	}
+
+	private void onPersonalBestSent(PersonalBestReader.Reading reading)
+	{
+		if (reading.getBoard() == PersonalBestSync.Board.COLLECTION_LOG)
+		{
+			personalBestSync.onPageRead(reading.getPage(), !reading.getTimes().isEmpty());
+		}
+		else if (reading.getBoard() == PersonalBestSync.Board.FRACTURED_ARCHIVE)
+		{
+			personalBestSync.onArchiveTabRead(reading.getPage());
+		}
+		else
+		{
+			personalBestSync.onBoardRead(reading.getBoard());
+		}
+		savePersonalBestSync();
+	}
+
+	/**
+	 * The personal best sync progress is kept per account, so it is loaded again when the account changes.
+	 */
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		clientThread.invokeLater(this::loadPersonalBestSync);
+	}
+
+	private void loadPersonalBestSync()
+	{
+		String json = configManager.getRSProfileConfiguration(PostiePeteConfig.GROUP, PERSONAL_BEST_SYNC_KEY);
+		PersonalBestSync.Saved saved = null;
+		try
+		{
+			saved = json != null ? gson.fromJson(json, PersonalBestSync.Saved.class) : null;
+		}
+		catch (JsonParseException e)
+		{
+			log.debug("Ignoring unreadable personal best sync progress", e);
+		}
+		personalBestSync.load(saved);
+	}
+
+	private void savePersonalBestSync()
+	{
+		configManager.setRSProfileConfiguration(PostiePeteConfig.GROUP, PERSONAL_BEST_SYNC_KEY,
+			gson.toJson(personalBestSync.save()));
 	}
 
 	/**

@@ -391,6 +391,29 @@ public interface PostiePeteConfig extends Config
 		return true;
 	}
 
+	String SYNC_PERSONAL_BESTS_KEY = "syncPersonalBests";
+
+	@ConfigSection(
+		name = "Personal bests",
+		description = "Personal best times the game shows in its interfaces",
+		position = 8,
+		closedByDefault = true
+	)
+	String personalBestSection = "personalBests";
+
+	@ConfigItem(
+		keyName = SYNC_PERSONAL_BESTS_KEY,
+		name = "Sync personal bests",
+		description = "Shows a guide to the interfaces that show your personal best times, and sends the times from"
+			+ " each one you open. Turn it on to start over.",
+		section = personalBestSection,
+		position = 0
+	)
+	default boolean syncPersonalBests()
+	{
+		return false;
+	}
+
 	@ConfigItem(
 		keyName = "sendCombatAchievement",
 		name = "Send event",
