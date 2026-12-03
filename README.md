@@ -7,7 +7,7 @@ Postie Pete only collects and sends. It doesn't store, display or analyse anythi
 ## What it sends
 
 - **Loot**: every NPC drop, raid or reward chest, clue casket and so on, with each item's GE value. Boss kills also come with:
-  - your kill count, kill time and personal best
+  - your kill count, kill time and whether it was a new personal best
   - wave, room and boss times for the Fortis Colosseum, Doom of Mokhaiotl, Fight Caves, Inferno, Chambers of Xeric, Theatre of Blood, Tombs of Amascut and Fractured Archive
   - raid points (Chambers of Xeric and Tombs of Amascut) and invocation level (Tombs of Amascut)
   - the gear, inventory, rune pouch and quiver you brought on the trip
