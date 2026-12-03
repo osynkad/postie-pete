@@ -106,7 +106,6 @@ public class ChambersOfXericTest
 			"<col=ef20ff>Congratulations - your raid is complete!</col><br>Team size: <col=ff0000>3 players</col>"
 				+ " Duration:</col> <col=ff0000>21:30</col> Personal best: </col><col=ff0000>20:00</col>"));
 		assertEquals(1290.0, time.getDuration(), 1e-9);
-		assertEquals(1200.0, time.getPersonalBest(), 1e-9);
 		assertFalse(time.isNewPersonalBest());
 
 		time = ChambersOfXeric.completionTime(Text.removeTags(

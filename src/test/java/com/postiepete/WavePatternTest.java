@@ -80,7 +80,6 @@ public class WavePatternTest
 		assertTrue(newBest.find());
 		LootEvent.KillTime time = PostiePetePlugin.parseKillTime(newBest);
 		assertEquals(428.4, time.getDuration(), 0.001);
-		assertEquals(428.4, time.getPersonalBest(), 0.001);
 		assertTrue(time.isNewPersonalBest());
 
 		Matcher notBest = PostiePetePlugin.DOOM_FULL_RUN_PATTERN.matcher(
@@ -88,7 +87,6 @@ public class WavePatternTest
 		assertTrue(notBest.find());
 		time = PostiePetePlugin.parseKillTime(notBest);
 		assertEquals(723.0, time.getDuration(), 0.001);
-		assertEquals(649.8, time.getPersonalBest(), 0.001);
 		assertFalse(time.isNewPersonalBest());
 	}
 
@@ -107,7 +105,6 @@ public class WavePatternTest
 		assertTrue(matcher.find());
 		LootEvent.KillTime time = PostiePetePlugin.parseKillTime(matcher);
 		assertEquals(695, time.getDuration(), 0.001);
-		assertEquals(578, time.getPersonalBest(), 0.001);
 		assertFalse(time.isNewPersonalBest());
 	}
 
@@ -119,7 +116,6 @@ public class WavePatternTest
 		assertTrue(matcher.find());
 		LootEvent.KillTime time = PostiePetePlugin.parseKillTime(matcher);
 		assertEquals(552.6, time.getDuration(), 0.001);
-		assertEquals(552.6, time.getPersonalBest(), 0.001);
 		assertTrue(time.isNewPersonalBest());
 	}
 

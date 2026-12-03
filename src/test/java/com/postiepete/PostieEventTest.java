@@ -26,7 +26,7 @@ public class PostieEventTest
 		"worldType");
 
 	private static final List<String> SOURCE_FIELDS = Arrays.asList(
-		"name", "lootName", "npcId", "killCount", "duration", "personalBest", "newPersonalBest", "wave", "splits",
+		"name", "lootName", "npcId", "killCount", "duration", "newPersonalBest", "wave", "splits",
 		"points", "invocation");
 
 	@Test
@@ -34,7 +34,7 @@ public class PostieEventTest
 	{
 		JsonObject json = toJson(new LootEvent(COMMON,
 			LootEvent.Source.of("Mad Angel", new LootEvent.Kill("Mad Angel", 212), 16305,
-				new LootEvent.KillTime(48.6, 41.2, false), null, null),
+				new LootEvent.KillTime(48.6, false), null, null),
 			Collections.singletonList(new LootEvent.Drop(536, "Dragon bones", 2, 2450)), null, null));
 
 		assertEquals(with(COMMON_FIELDS, "source", "drops", "playerItems", "team"), json.keySet());
@@ -48,7 +48,6 @@ public class PostieEventTest
 		assertEquals(16305, source.get("npcId").getAsInt());
 		assertEquals(212, source.get("killCount").getAsInt());
 		assertEquals(48.6, source.get("duration").getAsDouble(), 0);
-		assertEquals(41.2, source.get("personalBest").getAsDouble(), 0);
 		assertEquals(false, source.get("newPersonalBest").getAsBoolean());
 		assertEquals(true, source.get("wave").isJsonNull());
 		assertEquals(true, source.get("splits").isJsonNull());
@@ -68,7 +67,7 @@ public class PostieEventTest
 			Arrays.asList(new LootEvent.Split("Archive Guardian", 123.0), new LootEvent.Split("Ezekiel", 141.6));
 		JsonObject json = toJson(new LootEvent(COMMON,
 			LootEvent.Source.of("Fractured Archive", new LootEvent.Kill("Fractured Archive", 75), null,
-				new LootEvent.KillTime(1534.2, 1534.2, true), null, splits),
+				new LootEvent.KillTime(1534.2, true), null, splits),
 			Collections.emptyList(), null, new LootEvent.Team(3)));
 
 		JsonObject team = json.getAsJsonObject("team");
@@ -141,7 +140,6 @@ public class PostieEventTest
 		assertEquals(null, source.getNpcId());
 		assertEquals(null, source.getKillCount());
 		assertEquals(null, source.getDuration());
-		assertEquals(null, source.getPersonalBest());
 		assertEquals(false, source.isNewPersonalBest());
 	}
 
@@ -149,12 +147,11 @@ public class PostieEventTest
 	public void lootIsNamedByItsKillCountMessageAndKeepsADifferentLootTrackerName()
 	{
 		LootEvent.Source source = LootEvent.Source.of("Theatre of Blood", new LootEvent.Kill("Theatre of Blood: Hard Mode", 40),
-			null, new LootEvent.KillTime(1234.5, null, false), null, null);
+			null, new LootEvent.KillTime(1234.5, false), null, null);
 		assertEquals("Theatre of Blood: Hard Mode", source.getName());
 		assertEquals("Theatre of Blood", source.getLootName());
 		assertEquals(Integer.valueOf(40), source.getKillCount());
 		assertEquals(Double.valueOf(1234.5), source.getDuration());
-		assertEquals(null, source.getPersonalBest());
 
 		JsonObject json = GSON.toJsonTree(source).getAsJsonObject();
 		assertEquals("The Leviathan", LootEvent.Source.of("The Leviathan", new LootEvent.Kill("Leviathan", 120),
@@ -179,7 +176,7 @@ public class PostieEventTest
 	public void killWithoutLootHasNoLootTrackerName()
 	{
 		LootEvent.Source source = LootEvent.Source.of(null, new LootEvent.Kill("TzKal-Zuk", 3), null,
-			new LootEvent.KillTime(3720.0, 3720.0, true), null, null);
+			new LootEvent.KillTime(3720.0, true), null, null);
 		assertEquals("TzKal-Zuk", source.getName());
 		assertEquals(true, source.isNewPersonalBest());
 		assertEquals(null, source.getLootName());

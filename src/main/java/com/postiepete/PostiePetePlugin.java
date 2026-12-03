@@ -449,8 +449,8 @@ public class PostiePetePlugin extends Plugin
 		boolean bossKill = kill != null;
 
 		// Loot can be claimed after any wave / delve level. Send how far the run got, and a duration
-		// only for a full run. A full Colosseum run's time and personal best come from the game's "Colosseum
-		// duration:" message (seen in game), or else the run time the game keeps, without a personal best.
+		// only for a full run. A full Colosseum run's time comes from the game's "Colosseum duration:" message
+		// (seen in game), or else the run time the game keeps.
 		// A full Doom run's comes from its "Delve level 1 - 8 duration:" message.
 		if (COLOSSEUM.equals(event.getName()))
 		{
@@ -469,7 +469,7 @@ public class PostiePetePlugin extends Plugin
 			}
 			else if (completionTime == null)
 			{
-				completionTime = withoutPersonalBest(ticksToSeconds(client.getVarpValue(VarPlayerID.COLOSSEUM_TOTAL_DURATION)));
+				completionTime = notNewPersonalBest(ticksToSeconds(client.getVarpValue(VarPlayerID.COLOSSEUM_TOTAL_DURATION)));
 			}
 			bossKill = true;
 		}
@@ -993,11 +993,11 @@ public class PostiePetePlugin extends Plugin
 
 	/**
 	 * The plugin's own kill time, for a kill the game printed no time for: game ticks from the first hit until
-	 * now, with no personal best. Null if the first hit isn't known.
+	 * now, never a new personal best. Null if the first hit isn't known.
 	 */
 	private static LootEvent.KillTime timeFromFirstHit(Integer firstHitTick, int tick)
 	{
-		return firstHitTick != null ? new LootEvent.KillTime(WaveRun.ticksToSeconds(tick - firstHitTick), null, false) : null;
+		return firstHitTick != null ? new LootEvent.KillTime(WaveRun.ticksToSeconds(tick - firstHitTick), false) : null;
 	}
 
 	/**
@@ -1615,24 +1615,12 @@ public class PostiePetePlugin extends Plugin
 	}
 
 	/**
-	 * The duration and personal best of a {@link #KILL_DURATION_PATTERN} match: the duration itself for a new
-	 * personal best, the "Personal best:" time if the message shows one, otherwise none. newPersonalBest is set
-	 * only for "(new personal best)", so a time that ties the personal best is not a new one.
+	 * The duration of a {@link #KILL_DURATION_PATTERN} match, and whether it was a new personal best: only for
+	 * "(new personal best)", so a time that ties the personal best is not a new one.
 	 */
 	static LootEvent.KillTime parseKillTime(Matcher matcher)
 	{
-		double duration = parseDuration(matcher.group("time"));
-		boolean newPersonalBest = matcher.group("newpb") != null;
-		Double personalBest = null;
-		if (newPersonalBest)
-		{
-			personalBest = duration;
-		}
-		else if (matcher.group("pb") != null)
-		{
-			personalBest = parseDuration(matcher.group("pb"));
-		}
-		return new LootEvent.KillTime(duration, personalBest, newPersonalBest);
+		return new LootEvent.KillTime(parseDuration(matcher.group("time")), matcher.group("newpb") != null);
 	}
 
 	/**
@@ -1655,11 +1643,11 @@ public class PostiePetePlugin extends Plugin
 	}
 
 	/**
-	 * A duration the game reports no personal best with, or null if there is none.
+	 * A duration that isn't a new personal best, or null if there is none.
 	 */
-	private static LootEvent.KillTime withoutPersonalBest(Double duration)
+	private static LootEvent.KillTime notNewPersonalBest(Double duration)
 	{
-		return duration != null ? new LootEvent.KillTime(duration, null, false) : null;
+		return duration != null ? new LootEvent.KillTime(duration, false) : null;
 	}
 
 	/**

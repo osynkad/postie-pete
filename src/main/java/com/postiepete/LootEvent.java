@@ -11,7 +11,7 @@ import lombok.With;
 class LootEvent extends PostieEvent
 {
 	/**
-	 * What the loot came from and how the kill went: its name, kill count, kill time, personal best and splits.
+	 * What the loot came from and how the kill went: its name, kill count, kill time and splits.
 	 */
 	final Source source;
 	final List<Drop> drops;
@@ -71,12 +71,6 @@ class LootEvent extends PostieEvent
 		Double duration;
 
 		/**
-		 * The personal best in seconds as the game reported it with the duration: the duration itself for a new
-		 * personal best, otherwise the "Personal best:" time. Null when the game didn't report one.
-		 */
-		Double personalBest;
-
-		/**
 		 * True when the game's kill time message said "(new personal best)", false otherwise. A time that ties the
 		 * personal best is not a new one.
 		 */
@@ -120,7 +114,6 @@ class LootEvent extends PostieEvent
 			String lootName = lootTrackerName != null && !lootTrackerName.equals(name) ? lootTrackerName : null;
 			return new Source(name, lootName, npcId, kill != null ? kill.getCount() : null,
 				killTime != null ? killTime.getDuration() : null,
-				killTime != null ? killTime.getPersonalBest() : null,
 				killTime != null && killTime.isNewPersonalBest(),
 				wave,
 				splits != null && !splits.isEmpty() ? splits : null,
@@ -148,17 +141,12 @@ class LootEvent extends PostieEvent
 	}
 
 	/**
-	 * A kill or completion time message: the duration, the personal best it reported and whether it was a new one.
+	 * A kill or completion time message: the duration and whether it was a new personal best.
 	 */
 	@Value
 	static class KillTime
 	{
 		double duration;
-
-		/**
-		 * The duration for a new personal best, the "Personal best:" time otherwise, or null if neither was shown.
-		 */
-		Double personalBest;
 
 		/**
 		 * True when the message said "(new personal best)".

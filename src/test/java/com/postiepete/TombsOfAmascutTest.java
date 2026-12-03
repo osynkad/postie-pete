@@ -70,7 +70,6 @@ public class TombsOfAmascutTest
 	{
 		LootEvent.KillTime time = TombsOfAmascut.completionTime(WARDENS);
 		assertEquals(1510.2, time.getDuration(), 1e-9);
-		assertEquals(1441.8, time.getPersonalBest(), 1e-9);
 		assertFalse(time.isNewPersonalBest());
 
 		time = TombsOfAmascut.completionTime("Challenge complete: The Wardens. Duration: <col=ef1020>8:30</col><br>"

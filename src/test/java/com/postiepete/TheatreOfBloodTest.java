@@ -61,7 +61,6 @@ public class TheatreOfBloodTest
 			"Wave 'The Final Challenge' (Normal Mode) complete!<br>Duration: <col=ff0000>5:18.00</col><br>"
 				+ "Theatre of Blood completion time: <col=ff0000>18:23.40</col>. Personal best: 16:00.60");
 		assertEquals(1103.4, time.getDuration(), 1e-9);
-		assertEquals(960.6, time.getPersonalBest(), 1e-9);
 		assertFalse(time.isNewPersonalBest());
 	}
 

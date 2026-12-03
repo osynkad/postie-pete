@@ -53,7 +53,7 @@ class ChambersOfXeric
 	private Integer roomStartTicks;
 
 	/**
-	 * The raid's time and personal best in its completion message, tags removed, or null if it shows none.
+	 * The raid's time in its completion message, tags removed, or null if it shows none.
 	 */
 	static LootEvent.KillTime completionTime(String message)
 	{
